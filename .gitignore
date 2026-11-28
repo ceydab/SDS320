@@ -2,4 +2,4 @@
 .venv/
 /.idea/
 /.cache/
-/tifs
+tifs

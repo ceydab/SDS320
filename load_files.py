@@ -21,9 +21,9 @@ print({c: type(train_df.iloc[0][c]).__name__ for c in train_df.columns})
 
 
 
-maxar_file_path = 'history_maxar.json'
-pleidas_file_path = 'history_pleidas.json'
-label_file_path = 'filename_mapping.txt'
+maxar_file_path = 'data/raw/history_maxar.json'
+pleidas_file_path = 'data/raw/history_pleidas.json'
+label_file_path = 'data/raw/filename_mapping.txt'
 with open(maxar_file_path, 'r', encoding='utf-8') as f:
     maxar_data = json.load(f)
 
@@ -201,6 +201,6 @@ def save_split(df, out_dir, prefix):
     )
 
 
-save_split(train_df, "tifs/train", "train")
-save_split(val_df, "tifs/val", "val")
-save_split(test_df, "tifs/test", "test")
+save_split(train_df, "data/tifs/train", "train")
+save_split(val_df, "data/tifs/val", "val")
+save_split(test_df, "data/tifs/test", "test")
