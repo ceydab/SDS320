@@ -1,7 +1,6 @@
+pandas 
+pyarrow 
+huggingface_hub
 dotenv
-requests
-maxar-platform
-pystac
-shapely
-planetary_computer
 rasterio
+pillow
