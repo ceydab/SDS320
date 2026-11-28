@@ -182,8 +182,14 @@ def convert_2_tif(v, path, bounds, res, crs="EPSG:32637"):
                        dtype="uint8", crs=crs, transform=transform) as dst:
         dst.write(arr.transpose(2, 0, 1))
 
+def save_label_png(v, path):
+  img = Image.open(io.BytesIO(v["bytes"]))
+  arr = np.asarray(img)
+  if arr.ndim == 3:
+    arr = arr[:, :, 0]
+  Image.fromarray(arr).save(path, format="PNG")
 
-def save_split(df, out_dir, prefix):
+def save_split(df, out_dir, prefix, label_col="label"):
   out_path = Path(out_dir)
   out_path.mkdir(parents=True, exist_ok=True)
   for i, r in df.iterrows():
@@ -199,6 +205,8 @@ def save_split(df, out_dir, prefix):
         r["bounds"],
         r["res"],
     )
+
+    save_label_png(r[label_col], out_path / f"{prefix}_{i}_label.png")
 
 
 save_split(train_df, "data/tifs/train", "train")
