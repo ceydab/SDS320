@@ -10,3 +10,4 @@ segmentation_models_pytorch
 torchange 
 albumentations 
 geoai-py
+osmnx
