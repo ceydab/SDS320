@@ -120,17 +120,20 @@ def attach_metadata(df, group_table, cols=('bounds', 'res', 'patch'), label_offs
 
 
 records = []
-for line in label_lines:
-  records= clean_labels(line)
-
 cleaned = []
+rows = []
+missing_patches = []
+
+for line in label_lines:
+  label_records= clean_labels(line)
+
+
 for item in (maxar_data+pleidas_data):
   tif_records = extract_sensor_records(item)
 
 tif_by_patch = {rec['patch']: rec for rec in tif_records}
 
-rows = []
-missing_patches = []
+
 
 for rec in records:
    merge_records(rec)
@@ -167,15 +170,21 @@ def save_split(df, out_dir, prefix, label_col="label"):
   out_path = Path(out_dir)
   out_path.mkdir(parents=True, exist_ok=True)
   for i, r in df.iterrows():
+    # convert_2_tif(
+    #     r["pre_image"],
+    #     out_path / f"{prefix}_{i}_pre.tif",
+    #     r["bounds"],
+    #     r["res"],
+    # )
+    # convert_2_tif(
+    #     r["post_image"],
+    #     out_path / f"{prefix}_{i}_post.tif",
+    #     r["bounds"],
+    #     r["res"],
+    # )
     convert_2_tif(
-        r["pre_image"],
-        out_path / f"{prefix}_{i}_pre.tif",
-        r["bounds"],
-        r["res"],
-    )
-    convert_2_tif(
-        r["post_image"],
-        out_path / f"{prefix}_{i}_post.tif",
+        r["label"],
+        out_path / f"{prefix}_{i}_label.tif",
         r["bounds"],
         r["res"],
     )
