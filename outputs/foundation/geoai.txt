@@ -1,0 +1,46 @@
+EPOCH 20 SEED 0
+2026-11-28 15:51:38, INFO:EVER:Load Changen2 pre-trained weight from EVER-Z/Changen2-ChangeStar1x256/s9c1_cstar_vitb_1x256.pth
+2026-11-28 15:51:38, INFO:EVER:architecture: changestar_1x256 | backbone: vitb | modeling type: s9c1 | pre-trained data: Changen2-S9-27k | finetuned on: None
+epoch  1  train loss 0.8735  val IoU@0.5 0.3213  best 0.3213
+epoch  2  train loss 0.7030  val IoU@0.5 0.3914  best 0.3914
+epoch  3  train loss 0.6402  val IoU@0.5 0.3929  best 0.3929
+epoch  4  train loss 0.6068  val IoU@0.5 0.4034  best 0.4034
+epoch  5  train loss 0.5669  val IoU@0.5 0.4045  best 0.4045
+epoch  6  train loss 0.5327  val IoU@0.5 0.4161  best 0.4161
+epoch  7  train loss 0.5039  val IoU@0.5 0.4066  best 0.4161
+epoch  8  train loss 0.4867  val IoU@0.5 0.4175  best 0.4175
+epoch  9  train loss 0.4700  val IoU@0.5 0.4225  best 0.4225
+epoch 10  train loss 0.4513  val IoU@0.5 0.4213  best 0.4225
+epoch 11  train loss 0.4349  val IoU@0.5 0.4169  best 0.4225
+epoch 12  train loss 0.4088  val IoU@0.5 0.4226  best 0.4226
+epoch 13  train loss 0.3993  val IoU@0.5 0.4242  best 0.4242
+epoch 14  train loss 0.3913  val IoU@0.5 0.4333  best 0.4333
+epoch 15  train loss 0.3865  val IoU@0.5 0.4342  best 0.4342
+epoch 16  train loss 0.3717  val IoU@0.5 0.4353  best 0.4353
+epoch 17  train loss 0.3685  val IoU@0.5 0.4362  best 0.4362
+epoch 18  train loss 0.3750  val IoU@0.5 0.4368  best 0.4368
+epoch 19  train loss 0.3678  val IoU@0.5 0.4373  best 0.4373
+epoch 20  train loss 0.3746  val IoU@0.5 0.4373  best 0.4373
+
+2026-11-28 17:01:35, INFO:EVER:Load Changen2 pre-trained weight from EVER-Z/Changen2-ChangeStar1x256/s1c1_cstar_vitb_1x256.pth
+2026-11-28 17:01:35, INFO:EVER:architecture: changestar_1x256 | backbone: vitb | modeling type: s1c1 | pre-trained data: Changen2-S1-15k | finetuned on: None
+epoch  1  train loss 0.9491  val IoU@0.5 0.2775  best 0.2775
+epoch  2  train loss 0.7359  val IoU@0.5 0.3605  best 0.3605
+epoch  3  train loss 0.6736  val IoU@0.5 0.3902  best 0.3902
+epoch  4  train loss 0.6305  val IoU@0.5 0.3898  best 0.3902
+epoch  5  train loss 0.5945  val IoU@0.5 0.4058  best 0.4058
+epoch  6  train loss 0.5658  val IoU@0.5 0.3715  best 0.4058
+epoch  7  train loss 0.5371  val IoU@0.5 0.3988  best 0.4058
+epoch  8  train loss 0.5169  val IoU@0.5 0.4073  best 0.4073
+epoch  9  train loss 0.5112  val IoU@0.5 0.4243  best 0.4243
+epoch 10  train loss 0.4691  val IoU@0.5 0.4239  best 0.4243
+epoch 11  train loss 0.4689  val IoU@0.5 0.4195  best 0.4243
+epoch 12  train loss 0.4337  val IoU@0.5 0.4057  best 0.4243
+epoch 13  train loss 0.4178  val IoU@0.5 0.4232  best 0.4243
+epoch 14  train loss 0.4176  val IoU@0.5 0.4250  best 0.4250
+epoch 15  train loss 0.4056  val IoU@0.5 0.4304  best 0.4304
+epoch 16  train loss 0.3943  val IoU@0.5 0.4363  best 0.4363
+epoch 17  train loss 0.3844  val IoU@0.5 0.4344  best 0.4363
+epoch 18  train loss 0.3835  val IoU@0.5 0.4338  best 0.4363
+epoch 19  train loss 0.3866  val IoU@0.5 0.4359  best 0.4363
+epoch 20  train loss 0.3804  val IoU@0.5 0.4357  best 0.4363

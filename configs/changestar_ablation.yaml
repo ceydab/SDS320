@@ -1,0 +1,49 @@
+# ChangeStar: the experiments behind the final choices (see changestar_final.yaml)
+# Shared settings, identical across experiments unless overridden
+shared:
+  seed: 0                              # every ChangeStar run used a single seed
+  data: {batch_size: 4, num_workers: 2, jitter: strong}
+  train:
+    epochs: 20
+    optimizer: adamw
+    weight_decay: 1.0e-4
+    lr_encoder: 2.0e-5
+    lr_head: 2.0e-4
+    scheduler: cosine
+    mixed_precision: fp16
+    grad_clip: 1.0
+    loss: {bce: 1.0, dice: 1.0, dice_eps: 1.0}
+    select_best_by: val_iou            # damaged-class IoU at threshold 0.5, best epoch kept
+
+experiments:
+  # 1. Zero-shot: pretrained weights only, no training on KATE-CD (GeoAI predict on GeoTIFFs)
+  zero_shot:
+    models: [s1_s1c1_vitb, s9_s9c1_vitb]
+    input: geotiff                     # via common/tif_conversion.py
+    thresholds: [0.2, 0.5, 0.8]
+    # result: poor for both models at every threshold (high false negatives, or low
+    # precision and recall together); no numbers recorded in this file
+    # decision: fine-tune
+
+  # 2. Pretraining variant: s9 vs s1, both fine-tuned with the shared settings
+  variant:
+    variants:
+      - {model: s9_s9c1_vitb, tag: ft_s9}   # best val IoU@0.5 0.4373 (epoch 20)
+      - {model: s1_s1c1_vitb, tag: ft}      # best val IoU@0.5 0.4363 (epoch 16)
+    # decision: s1. This was a tie (0.001 gap, within noise), so s1 was chosen
+    # because it is the variant described for building change, not because it scored higher.
+
+  # 3. Threshold: chosen on VALIDATION with s1 + TTA, to favor recall
+  threshold:
+    model: s1_s1c1_vitb
+    tta: true
+    grid: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+    select_by: f2                      # recall counts twice as much as precision
+    # validation: thr 0.50 -> recall 0.611, precision 0.623, IoU 0.446
+    #             thr 0.15 -> recall 0.771, precision 0.501, IoU 0.436
+    #             F2 is a plateau across 0.05-0.15 (0.699 / 0.702 / 0.696)
+    # decision: 0.15
+    # test (run once): thr 0.15 -> recall 0.774, precision 0.599, IoU 0.510, F1 0.675
+    #                  thr 0.50 -> recall 0.636, precision 0.730, IoU 0.515, F1 0.680
+
+# Considered but not run (limited GPU): vitl backbone, batch size 8, longer training, learning-rate changes

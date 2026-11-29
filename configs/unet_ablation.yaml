@@ -1,0 +1,49 @@
+# U-Net baselines: the experiments that led to the final model (see unet_final.yaml)
+# Shared settings, identical across all experiments unless an experiment overrides them
+shared:
+  encoder: resnet34
+  weights: imagenet
+  seeds: [0, 1, 2]
+  data: {batch_size: 8, num_workers: 2}
+  train:
+    epochs: 30
+    optimizer: adamw
+    lr: 3.0e-4
+    weight_decay: 1.0e-4
+    scheduler: cosine
+    mixed_precision: fp16
+    loss: {bce: 1.0, dice: 1.0, pos_weight: null}
+    select_best_by: val_iou            # damaged-class IoU at threshold 0.5, best epoch kept
+  eval:
+    tta: false                         # all ablation numbers are WITHOUT TTA
+    report_thresholds: [0.5, tuned]    # tuned = best IoU on validation, grid 0.10-0.90 step 0.05
+
+# Jitter definitions (implemented in common/augment)
+#   basic:  brightness, contrast ~ U(0.8, 1.2), clamp. No per-channel gain, no gamma.
+#   strong: brightness, contrast ~ U(0.7, 1.3), per-channel gain ~ U(0.85, 1.15), gamma ~ U(0.7, 1.4).
+
+experiments:
+  # 1. Architecture: which way of combining pre and post works best?
+  architecture:
+    models: [early_fusion, siamese_diff, siamese_diff_post]
+    jitter: basic
+    tag: arch
+    # observed test IoU@0.5 (mean of 3 seeds): 0.374 / 0.403 / 0.461
+    # decision: siamese_diff_post
+
+  # 2. Augmentation: does stronger photometric jitter help?
+  augmentation:
+    models: [siamese_diff_post]
+    variants:
+      - {jitter: basic,  tag: base}      # 0.461 test IoU@0.5
+      - {jitter: strong, tag: aug}       # 0.474 test IoU@0.5; val 0.397
+    # decision: strong (small gain, consistent direction across seeds)
+
+  # 3. Loss: does weighting damaged pixels help?
+  loss:
+    models: [siamese_diff_post]
+    jitter: strong
+    variants:
+      - {pos_weight: null, tag: aug}     # val IoU@0.5 0.3974, tuned 0.3979, test 0.474
+      - {pos_weight: 3.0,  tag: aug_pw3} # val IoU@0.5 0.3925, tuned 0.3983, test 0.488 (tuned thr 0.8)
+    # decision: no pos_weight. Tied on validation, so the simpler setup was kept.

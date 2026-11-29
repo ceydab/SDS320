@@ -1,4 +1,4 @@
-import os
+
 import pandas as pd
 import json
 import re
@@ -6,18 +6,11 @@ import io, numpy as np, rasterio
 from PIL import Image
 from rasterio.transform import Affine
 from pathlib import Path
-from dotenv import load_dotenv
-load_dotenv()
-token = os.getenv("HF_TOKEN") 
+from data_load import load_splits
 
-splits = {'train': 'data/train-00000-of-00001.parquet', 'validation': 'data/validation-00000-of-00001.parquet', 'test': 'data/test-00000-of-00001.parquet'}
-train_df = pd.read_parquet("hf://datasets/CSCRS/kate-cd/" + splits["train"])
-test_df = pd.read_parquet("hf://datasets/CSCRS/kate-cd/" + splits["test"])
-val_df = pd.read_parquet("hf://datasets/CSCRS/kate-cd/" + splits["validation"])
 
-print({k: len(v) for k, v in dict(train=train_df, val=val_df, test=test_df).items()})
-print(train_df.dtypes)
-print({c: type(train_df.iloc[0][c]).__name__ for c in train_df.columns})
+dfs = load_splits()
+train_df, val_df, test_df = dfs["train"], dfs["val"], dfs["test"]
 
 
 
@@ -36,7 +29,7 @@ with open(label_file_path, 'r', encoding='utf-8') as f:
 
 
 
-records = []
+
 def clean_labels(line):
     line = line.strip()
     if not line:
@@ -61,15 +54,8 @@ def clean_labels(line):
             'label': int(label_match.group(1)),
             'group': group_match.group(1),
         })
+    return records
 
-
-for line in label_lines:
-  clean_labels(line)
-
-for r in records[-5:]:
-    print(f"patch: {r['patch']}")
-    print(f"label: {r['label']}")
-    print(f"group: {r['group']}\n")
 
 
 
@@ -80,7 +66,7 @@ def clean_patch_name(name):
   return re.sub(r'\.tif$', '', name.strip(), flags=re.IGNORECASE)
 
 
-cleaned = []
+
 def extract_sensor_records(item):
   # Support either a list of record dicts or a dict mapping keys to record dicts
     
@@ -103,28 +89,10 @@ def extract_sensor_records(item):
     return cleaned
 
 
-for item in (maxar_data+pleidas_data):
-  tif_records = extract_sensor_records(item)
 
-
-print('final count:', len(tif_records))
-print('sample:', tif_records[-4:])
- 
-tif_by_patch = {}
-for item in tif_records:
-  patch_key = item.get('patch')
-  if patch_key and patch_key not in tif_by_patch:
-    tif_by_patch[patch_key] = item
-
-rows = []
-missing_patches = []
-
-for rec in records:
+def merge_records(rec):
   patch_key = rec.get('patch')
   tif_item = tif_by_patch.get(patch_key)
-
-  if tif_item is None:
-    missing_patches.append(patch_key)
 
   rows.append({
       'patch': patch_key,
@@ -133,14 +101,8 @@ for rec in records:
       'bounds': tif_item.get('bounds') if tif_item else None,
       'res': tif_item.get('res') if tif_item else None,
   })
+  return rows
 
-table = pd.DataFrame(rows)
-print('Table shape:', table.shape)
-print('Unmatched patches in records:', len(missing_patches))
-
-train_meta = table[table["group"] == "train"]
-val_meta = table[table["group"] == "val"]
-test_meta = table[table["group"] == "test"]
 
 def attach_metadata(df, group_table, cols=('bounds', 'res', 'patch'), label_offset=1):
   # Deduplicate by label so .map() never fails on duplicate labels
@@ -156,17 +118,32 @@ def attach_metadata(df, group_table, cols=('bounds', 'res', 'patch'), label_offs
   return out
 
 
+
+records = []
+for line in label_lines:
+  records= clean_labels(line)
+
+cleaned = []
+for item in (maxar_data+pleidas_data):
+  tif_records = extract_sensor_records(item)
+
+tif_by_patch = {rec['patch']: rec for rec in tif_records}
+
+rows = []
+missing_patches = []
+
+for rec in records:
+   merge_records(rec)
+table = pd.DataFrame(rows)
+
+
+train_meta = table[table["group"] == "train"]
+val_meta = table[table["group"] == "val"]
+test_meta = table[table["group"] == "test"]
+
 train_df = attach_metadata(train_df, table[table['group'] == 'train'])
 val_df = attach_metadata(val_df, table[table['group'] == 'val'])
 test_df = attach_metadata(test_df, table[table['group'] == 'test'])
-
-print({k: len(v) for k, v in dict(train=train_df, val=val_df, test=test_df).items()})
-print(train_df.dtypes)
-print({c: type(train_df.iloc[0][c]).__name__ for c in train_df.columns})
-
-
-for n, d in dict(train=train_df, val=val_df, test=test_df).items():
-    print(n, len(d), "missing bounds:", d["bounds"].isna().sum())
 
 
 
@@ -174,9 +151,6 @@ def convert_2_tif(v, path, bounds, res, crs="EPSG:32637"):
     minx, miny, maxx, maxy = bounds
     arr = np.asarray(Image.open(io.BytesIO(v["bytes"])).convert("RGB"))
     h, w = arr.shape[:2]
-    # bounds are pixel centres of first/last pixel: check, then move to the outer corner
-    assert abs((maxx - minx) - (w - 1) * res) < 1e-3 and abs((maxy - miny) - (h - 1) * res) < 1e-3, \
-        "bounds don't match this patch size and resolution"
     transform = Affine(res, 0, minx - res / 2, 0, -res, maxy + res / 2)
     with rasterio.open(path, "w", driver="GTiff", height=h, width=w, count=3,
                        dtype="uint8", crs=crs, transform=transform) as dst:

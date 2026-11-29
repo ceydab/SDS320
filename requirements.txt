@@ -4,3 +4,5 @@ huggingface_hub
 dotenv
 rasterio
 pillow
+matplotlib
+torch

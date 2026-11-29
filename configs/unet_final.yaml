@@ -1,0 +1,31 @@
+# U-Net baselines: frozen final settings
+model:
+  names: siamese_diff_post   
+  encoder: resnet34
+  weights: imagenet
+  tag: aug                     # checkpoint names: <model>_aug_s<seed>.pt
+
+seeds: [0, 1, 2]               # results are reported as mean +/- std over these
+
+data:
+  batch_size: 8
+  num_workers: 2
+  # augmentation is defined in common/data.py
+
+train:
+  epochs: 30
+  optimizer: adamw
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  scheduler: cosine            # CosineAnnealingLR, T_max = epochs
+  mixed_precision: fp16        # only when running on a GPU
+  grad_clip: null              # not used
+  loss:
+    bce: 1.0                   # plain BCEWithLogitsLoss, no pos_weight
+    dice: 1.0                  # smp.losses.DiceLoss(mode="binary")
+  select_best_by: val_iou      # damaged-class IoU at threshold 0.5, best epoch kept
+
+eval:
+  tta: true                    # 8 views: 4 rotations x (normal, flipped)
+  threshold: 0.5               # fixed; tuning on validation gave no gain
+  report_thresholds: [0.5]
