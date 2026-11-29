@@ -1,8 +1,9 @@
+import os
 from dotenv import load_dotenv
 load_dotenv()
 token = os.getenv("HF_TOKEN") 
 import io
-import os
+
 import random
 import numpy as np
 import pandas as pd

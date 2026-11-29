@@ -37,7 +37,7 @@ def show_predictions(pre, post, gt, prob, thr=0.5, idxs=(0, 1, 2, 3), model_name
     gt:        (N, 1, H, W) 0/1 masks
     prob:      (N, 1, H, W) probabilities from the model
     """
-    fig, axes = plt.subplots(len(idxs), 5, figsize=(15, 3 * len(idxs)))
+    fig, axes = plt.subplots(len(idxs), 4, figsize=(15, 3 * len(idxs)))
     axes = np.atleast_2d(axes)
     for r, i in enumerate(idxs):
         g = gt[i, 0].cpu().numpy() > 0.5
@@ -46,8 +46,7 @@ def show_predictions(pre, post, gt, prob, thr=0.5, idxs=(0, 1, 2, 3), model_name
             (denorm(pre[i]), "pre", None),
             (denorm(post[i]), "post", None),
             (g.astype(float), "ground truth", "gray"),
-            (p, f"{model_name} prob", "gray"),
-            (error_map(p > thr, g), f"errors (thr={thr:.2f})", None),
+            (error_map(p > thr, g), f"errors (thr={thr:.2f} {model_name})", None),
         ]
         for c, (im, title, cmap) in enumerate(panels):
             axes[r, c].imshow(im, cmap=cmap, vmin=0, vmax=1)
