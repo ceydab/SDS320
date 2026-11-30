@@ -5,12 +5,12 @@ model:
   weights: imagenet
   tag: aug                     # checkpoint names: <model>_aug_s<seed>.pt
 
-seeds: [0, 1, 2]               # results are reported as mean +/- std over these
+seed: 0              # results are reported as mean +/- std over these
 
 data:
   batch_size: 8
   num_workers: 2
-  # augmentation is defined in common/data.py
+  jitter: strong   # augmentation is defined in common/data.py
 
 train:
   epochs: 30

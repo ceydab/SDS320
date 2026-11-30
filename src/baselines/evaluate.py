@@ -12,6 +12,16 @@ python -m baselines.evaluate --tag smoke --seeds 0 --tta        # run once: this
 
 # ablation-style evaluation: no TTA, fixed and tuned thresholds
 PYTHONPATH=src python -m baselines.evaluate --model early_fusion --tag arch --no-tta --thresholds 0.5 tuned --test
+
+python -m baselines.train --model early_fusion --jitter basic --tag arch
+python -m baselines.train --model siamese_diff --jitter basic --tag arch
+python -m baselines.train --model siamese_diff_post --jitter basic --tag arch
+python -m baselines.train                                  # final: strong jitter, tag aug
+
+python -m baselines.evaluate --model siamese_diff_post --tag arch --no-tta --thresholds 0.5
+python -m baselines.evaluate --model siamese_diff_post --tag arch --tta
+python -m baselines.evaluate --test                         # final, once
+
 '''
 
 import argparse
@@ -52,7 +62,7 @@ def main():
     ap.add_argument("--config", default="unet_final")
     ap.add_argument("--model", help="override model name")
     ap.add_argument("--tag", help="override checkpoint tag")
-    ap.add_argument("--seeds", type=int, nargs="+", help="override seeds")
+    ap.add_argument("--seed", type=int, nargs="+", help="override seeds")
     ap.add_argument("--tta", action=argparse.BooleanOptionalAction, default=None, help="override eval.tta")
     ap.add_argument("--thresholds", nargs="+", help="e.g. 0.5 tuned (overrides eval.report_thresholds)")
     ap.add_argument("--test", action="store_true",
@@ -63,7 +73,7 @@ def main():
     cfg = load_config(a.config)
     model_name = a.model or cfg["model"]["name"]
     tag = a.tag or cfg["model"]["tag"]
-    seeds = a.seeds or cfg["seeds"]
+    seeds = [a.seed if a.seed is not None else cfg["seed"]]
     use_tta = cfg["eval"]["tta"] if a.tta is None else a.tta
     spec = a.thresholds or cfg["eval"]["report_thresholds"]
 
@@ -100,10 +110,8 @@ def main():
     stem = f"{model_name}_{tag}_{'tta' if use_tta else 'plain'}"
     df = pd.DataFrame(rows)
     df.to_csv(res_dir / f"{stem}_per_seed.csv", index=False)
-    metric_cols = ["precision", "recall", "f1", "f2", "iou_damaged", "iou_background", "miou", "accuracy"]
-    summary = df.groupby(["split", "threshold"])[metric_cols].agg(["mean", "std"]).round(4)
-    summary.to_csv(res_dir / f"{stem}_summary.csv")
-    print(summary.to_string())
+    df.to_csv(res_dir / f"{stem}.csv", index=False)
+    print(df.round(4).to_string(index=False))
 
     # ---- figures (first seed only)
     if a.figures:
@@ -115,7 +123,7 @@ def main():
         items = [ds[i] for i in range(4)]
         pre, post, gt = (torch.stack([it[j] for it in items]) for j in range(3))
         show_predictions(pre, post, gt, P, thr=first["thr"], idxs=range(4), model_name=model_name,
-                         save_path=str(fig_dir / f"{stem}_errors_{split}_s{first['seed']}.png"))
+            save_path=str(fig_dir / f"{stem}_errors_{split}_s{first['seed']}.png"))
 
 
 if __name__ == "__main__":

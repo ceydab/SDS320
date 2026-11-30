@@ -96,12 +96,11 @@ def main():
     jitter = a.jitter or cfg["data"].get("jitter", "strong")
     tag = a.tag or cfg["model"]["tag"]
     pos_weight = a.pos_weight if a.pos_weight is not None else cfg["train"]["loss"].get("pos_weight")
-    seeds = [a.seed] if a.seed is not None else cfg["seeds"]
-
+    seed = a.seed if a.seed is not None else cfg["seed"]
+    
     log = get_logger("baselines.train", output_dir("baselines", "logs") / f"train_{model_name}_{tag}.log")
     dfs = load_splits()
-    for seed in seeds:
-        train_one(cfg, dfs, model_name, seed, jitter, tag, pos_weight, log)
+    train_one(cfg, dfs, model_name, seed, jitter, tag, pos_weight, log)
 
 
 if __name__ == "__main__":
