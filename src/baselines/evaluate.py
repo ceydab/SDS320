@@ -52,6 +52,8 @@ def resolve_thresholds(spec, Pv, Yv):
     for s in spec:
         if s == "tuned":
             out.append(("tuned", best_threshold(Pv, Yv, TUNE_GRID, key="iou_damaged")))
+        elif s == "tuned_f2":
+            out.append(("tuned_f2", best_threshold(Pv, Yv, TUNE_GRID, key="f2")))
         else:
             out.append((str(s), float(s)))
     return out
