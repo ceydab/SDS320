@@ -109,7 +109,6 @@ def main():
     res_dir = output_dir("baselines", "results")
     stem = f"{model_name}_{tag}_{'tta' if use_tta else 'plain'}"
     df = pd.DataFrame(rows)
-    df.to_csv(res_dir / f"{stem}_per_seed.csv", index=False)
     df.to_csv(res_dir / f"{stem}.csv", index=False)
     print(df.round(4).to_string(index=False))
 

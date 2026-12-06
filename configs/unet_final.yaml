@@ -1,6 +1,6 @@
 # U-Net baselines: frozen final settings
 model:
-  names: siamese_diff_post   
+  name: siamese_diff_post   
   encoder: resnet34
   weights: imagenet
   tag: aug                     # checkpoint names: <model>_aug_s<seed>.pt
