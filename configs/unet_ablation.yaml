@@ -33,7 +33,7 @@ experiments:
     # decision: siamese_diff_post
 
   tta_and_augmentation:              # steps 2 and 3, siamese_diff_post only
-    model: siamese_diff_post
+    models: [siamese_diff, siamese_diff_post]
     variants:
       - {jitter: basic,  tag: arch, tta: true}    # same checkpoint as step 1, evaluated with TTA
       - {jitter: strong, tag: aug,  tta: true}    # retrained with strong augmentation = the final model
