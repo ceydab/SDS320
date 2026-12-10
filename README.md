@@ -31,7 +31,7 @@ How did building cover change in the areas affected by the 2023 earthquake, and 
 
 
 ## Repository structure
-
+```text
 sds320/
 ├── README.md
 ├── requirements.txt
@@ -62,7 +62,7 @@ sds320/
 │       ├── building_based.py     # compares pixel areas based on building cover
 │       ├── building_counts.py    # building counts in 2022, 2023 and 2024 obtained
 │       ├── pixel_based.py        # pixel areas based on damage labels
-│       └── public_buildings.py   # comparing buildings that exists in 2022 OSM cover in 2023 and 2024
+│       └── public_buildings.py   # comparing buildings that exists in 2022 OSM cover 
 ├── data/
 │   └── tifs/                     # saved GeoTIFFs and labels: train/, val/, test/
 ├── metadata/                     # patch bounds and resolution used for GeoTIFF conversion
@@ -81,7 +81,7 @@ sds320/
     │   └── figures/
     └── neighborhood/             # .csv file results
         └── figures/              # example results
-
+```
 ## How to run
 
 Explain the environment setup and the order of notebooks or scripts.
