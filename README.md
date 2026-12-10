@@ -1,21 +1,21 @@
 # Analysis of Earthquake Induced​ Building Cover Damage of 2023 ​Maras Earthquake​
----
+
 ## Short summary
 
 This research focuses on building a deep learning model utilizing an existing study's dataset, [KATE-CD](https://github.com/hkayabilisim/kate-cd)  by Istanbul Technical University, to create a change detection model that can correctly detect collapsed buildings in the 5 Turkish cities included in KATE-CD dataset pairs, utilizing airborne imagery. Additionally, a collapse ratio analysis across cities is conducted utilizing [OSM building cover](https://research.utwente.nl/en/datasets/oshdb-openstreetmap-history-data-analysis-8/).
----
+
 ## Research question
 
 How did building cover change in the areas affected by the 2023 earthquake, and how do the damage patterns vary across the cities?
 
----
+
 ## Data sources
 
 - [KATE-CD](https://github.com/hkayabilisim/kate-cd)
 - [OSM](https://research.utwente.nl/en/datasets/oshdb-openstreetmap-history-data-analysis-8/)
 
 
----
+
 ## Methods
 
 1. Baselines
@@ -29,7 +29,7 @@ How did building cover change in the areas affected by the 2023 earthquake, and 
     - Obtains OSM building cover maps via HeiGit API
     - Compares the 2022, 2023, and 2024 building covers, and KATE-CD dataset.
 
----
+
 ## Repository structure
 
 sds320/
@@ -81,7 +81,7 @@ sds320/
     │   └── figures/
     └── neighborhood/             # .csv file results
         └── figures/              # example results
----
+
 ## How to run
 
 Explain the environment setup and the order of notebooks or scripts.
@@ -128,7 +128,7 @@ Explain the environment setup and the order of notebooks or scripts.
         `python src\neighborhood\public_buildings.py`
         
 
----
+
 ## Results
 
 | Model | Precision | Recall | F1 | F2 | IoU0 | IoU1 | mIoU | Accuracy |
@@ -142,20 +142,20 @@ Changestar showed a more suitable correlation between recall and precision.
 
 Neighborhood analysis showed that the KATE-CD data was not perfectly distributed across and within the cities.
 
----
+
 ## Limitations
 
 More testing with the foundation and baseline models could improve the results.
 
 OSM 2022 building cover was not complete.
 
----
+
 ## AI use
 
 I used a large language model (Claude Sonnet 5.5 medium) as an assistance tool during the
 preparation of this project for the folder structure adjustments while switching from Google Colab to a structured repository and for AI-assisted coding. 
 
----
+
 ## Licence and citation
 
 MIT License
