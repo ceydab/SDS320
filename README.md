@@ -92,40 +92,40 @@ Explain the environment setup and the order of notebooks or scripts.
 3. Create the tif files if you will run the zeroshot model `python src\common\tif_conversion.py`
 4. Baseline models:
     - ablation
-        `!python -m baselines.train --model early_fusion     --jitter basic --tag arch`
-        `!python -m baselines.train --model siamese_diff     --jitter basic --tag arch`
-        `!python -m baselines.train --model siamese_diff_post --jitter basic --tag arch`
+        - `!python -m baselines.train --model early_fusion     --jitter basic --tag arch`
+        - `!python -m baselines.train --model siamese_diff     --jitter basic --tag arch`
+        - `!python -m baselines.train --model siamese_diff_post --jitter basic --tag arch`
 
-        `!python -m baselines.evaluate --model early_fusion      --tag arch --no-tta --thresholds 0.5 tuned --test`
-        `!python -m baselines.evaluate --model siamese_diff      --tag arch --no-tta --thresholds 0.5 tuned --test`
-        `!python -m baselines.evaluate --model siamese_diff_post --tag arch --no-tta --thresholds 0.5 tuned --test`
+        - `!python -m baselines.evaluate --model early_fusion      --tag arch --no-tta --thresholds 0.5 tuned --test`
+        - `!python -m baselines.evaluate --model siamese_diff      --tag arch --no-tta --thresholds 0.5 tuned --test`
+        - `!python -m baselines.evaluate --model siamese_diff_post --tag arch --no-tta --thresholds 0.5 tuned --test`
 
     - final
 
-        `!python -m baselines.train --model siamese_diff`
-        `!python -m baselines.evaluate --model siamese_diff --thresholds 0.5 --test`
-        `!python -m baselines.evaluate --model siamese_diff --no-tta --thresholds 0.5 --test`
+        - `!python -m baselines.train --model siamese_diff`
+        - `!python -m baselines.evaluate --model siamese_diff --thresholds 0.5 --test`
+        - `!python -m baselines.evaluate --model siamese_diff --no-tta --thresholds 0.5 --test`
 
-        `!python -m baselines.train --model siamese_diff_post`
-        `!python -m baselines.evaluate --model siamese_diff_post --thresholds 0.5 --test`
-        `!python -m baselines.evaluate --model siamese_diff_post --no-tta --thresholds 0.5 --test`
+        - `!python -m baselines.train --model siamese_diff_post`
+        - `!python -m baselines.evaluate --model siamese_diff_post --thresholds 0.5 --test`
+        - `!python -m baselines.evaluate --model siamese_diff_post --no-tta --thresholds 0.5 --test`
     - observe thresholds
-        `!python -m baselines.evaluate --thresholds 0.6 0.5 0.4 0.3 0.2 tuned_f2 --figures`
+        - `!python -m baselines.evaluate --thresholds 0.6 0.5 0.4 0.3 0.2 tuned_f2 --figures`
 5. Foundation model zero-shot: 
-        `!python -m foundation.zero_shot --test`  
+    - `!python -m foundation.zero_shot --test`  
 6. Foundation fine-tuned
     - s1c1
-        `!python -m foundation.train`
-        `!python -m foundation.evaluate`
+        - `!python -m foundation.train`
+        - `!python -m foundation.evaluate`
     - s9c1
-        `!python -m foundation.train --model s9_s9c1_vitb --tag ft_s9`
-        `!python -m foundation.evaluate --model s9_s9c1_vitb --tag ft_s9 --test`
+        - `!python -m foundation.train --model s9_s9c1_vitb --tag ft_s9`
+        - `!python -m foundation.evaluate --model s9_s9c1_vitb --tag ft_s9 --test`
 
 7. Neighborhood
-        `python src\neighborhood\pixel_based.py`
-        `python src\neighborhood\building_based.py`
-        `python src\neighborhood\building_counts.py`
-        `python src\neighborhood\public_buildings.py`
+    - `python src\neighborhood\pixel_based.py`
+    - `python src\neighborhood\building_based.py`
+    - `python src\neighborhood\building_counts.py`
+    - `python src\neighborhood\public_buildings.py`
         
 
 
