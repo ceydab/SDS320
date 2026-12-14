@@ -23,9 +23,9 @@ import torch.nn as nn
 from tqdm.auto import tqdm
 
 from common.data_load import load_splits, make_loaders
-from common.metrics import collect_probs, compute_metrics
+from common.metrics import compute_metrics
 from common.utils import (seed_everything, get_device, load_config, ckpt_path,
-                          output_dir, get_logger)
+                          output_dir, get_logger, collect_probs)
 from foundation.model import load_changestar, change_output, make_predict_fn, param_groups
 
 

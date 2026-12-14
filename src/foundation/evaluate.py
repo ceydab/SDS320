@@ -20,10 +20,9 @@ import argparse
 import pandas as pd
 import torch
 
-from common.data_load import KateCD, load_splits, make_loaders
-from common.metrics import best_threshold, collect_probs, compute_metrics, sweep_thresholds
-from common.tta import with_tta
-from common.utils import ckpt_path, get_device, get_logger, load_config, output_dir, save_json
+from common.data_load import KateCD, load_splits, make_loaders, with_tta
+from common.metrics import best_threshold, compute_metrics, sweep_thresholds
+from common.utils import ckpt_path, get_device, get_logger, load_config, output_dir, save_json, collect_probs
 from common.visualize import plot_threshold_sweep, show_predictions
 from foundation.model import load_changestar, make_predict_fn
 

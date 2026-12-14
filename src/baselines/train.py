@@ -14,9 +14,9 @@ from tqdm.auto import tqdm
 
 from baselines.model import build_model
 from common.data_load import load_splits, make_loaders
-from common.metrics import collect_probs, compute_metrics
+from common.metrics import compute_metrics
 from common.utils import (seed_everything, get_device, load_config, ckpt_path,
-                          output_dir, get_logger)
+                          output_dir, get_logger, collect_probs)
 
 
 def make_loss(pos_weight, device):

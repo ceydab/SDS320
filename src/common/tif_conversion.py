@@ -62,13 +62,11 @@ def clean_labels(line):
 def clean_patch_name(name):
   if not isinstance(name, str):
     return name
-  # Removes trailing .tif (case-insensitive)
   return re.sub(r'\.tif$', '', name.strip(), flags=re.IGNORECASE)
 
 
 
 def extract_sensor_records(item):
-  # Support either a list of record dicts or a dict mapping keys to record dicts
     
     if not isinstance(item, dict):
       return
@@ -105,10 +103,7 @@ def merge_records(rec):
 
 
 def attach_metadata(df, group_table, cols=('bounds', 'res', 'patch'), label_offset=1):
-  # Deduplicate by label so .map() never fails on duplicate labels
   sub = group_table.drop_duplicates(subset=['label']).set_index('label')
-
-  # Convert DataFrame's 0-based index to 1-based label keys (0 -> 1, 1 -> 2, ...)
   lookup_keys = df.index + label_offset
 
   out = df.copy()
@@ -170,18 +165,18 @@ def save_split(df, out_dir, prefix, label_col="label"):
   out_path = Path(out_dir)
   out_path.mkdir(parents=True, exist_ok=True)
   for i, r in df.iterrows():
-    # convert_2_tif(
-    #     r["pre_image"],
-    #     out_path / f"{prefix}_{i}_pre.tif",
-    #     r["bounds"],
-    #     r["res"],
-    # )
-    # convert_2_tif(
-    #     r["post_image"],
-    #     out_path / f"{prefix}_{i}_post.tif",
-    #     r["bounds"],
-    #     r["res"],
-    # )
+    convert_2_tif(
+        r["pre_image"],
+        out_path / f"{prefix}_{i}_pre.tif",
+        r["bounds"],
+        r["res"],
+    )
+    convert_2_tif(
+        r["post_image"],
+        out_path / f"{prefix}_{i}_post.tif",
+        r["bounds"],
+        r["res"],
+    )
     convert_2_tif(
         r["label"],
         out_path / f"{prefix}_{i}_label.tif",

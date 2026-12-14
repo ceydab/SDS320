@@ -1,7 +1,7 @@
-import os
+
 from dotenv import load_dotenv
 load_dotenv()
-token = os.getenv("HF_TOKEN") 
+
 import io
 
 import random
@@ -24,9 +24,7 @@ STD  = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
 
 def load_splits(verbose=True):
     """Return {"train": df, "val": df, "test": df} from the KATE-CD parquet files."""
-    load_dotenv()
-    opts = {"token": os.getenv("HF_TOKEN")}
-    dfs = {name: pd.read_parquet(HF_ROOT + path, storage_options=opts)
+    dfs = {name: pd.read_parquet(HF_ROOT + path)
            for name, path in SPLIT_FILES.items()}
     if verbose:
         print({k: len(v) for k, v in dfs.items()})
@@ -45,8 +43,8 @@ def to_tensor(img):
 
 def jitter(x, mode="strong"):
     """Photometric jitter, applied to each image independently.
-    basic:  brightness, contrast ~ U(0.8, 1.2), clamp.
-    strong: brightness, contrast ~ U(0.7, 1.3), per-channel gain ~ U(0.85, 1.15), gamma ~ U(0.7, 1.4).
+    basic:  brightness, contrast U(0.8, 1.2), clamp.
+    strong: brightness, contrast U(0.7, 1.3), per-channel gain U(0.85, 1.15), gamma U(0.7, 1.4).
     """
     if mode == "basic":
         b, c = random.uniform(0.8, 1.2), random.uniform(0.8, 1.2)
@@ -97,6 +95,30 @@ def make_loaders(dfs, bs=8, num_workers=2, seed=0, jitter_mode="strong"):
     return (
         DataLoader(KateCD(dfs["train"], train=True, jitter_mode=jitter_mode),
                    shuffle=True, drop_last=True, generator=g, **kw),
-        DataLoader(KateCD(dfs["val"]), **kw),       # validation and test are never augmented
+        DataLoader(KateCD(dfs["val"]), **kw),     
         DataLoader(KateCD(dfs["test"]), **kw),
     )
+
+
+@torch.no_grad()
+def tta_predict(predict_fn, pre, post):
+    """Average predict_fn over 8 views: 4 rotations x (normal, horizontally flipped).
+    predict_fn(pre, post) -> (B, 1, H, W) probabilities.
+    The output is mapped back to the original orientation before averaging.
+    """
+    acc = 0
+    for k in range(4):                                    # rotate 0, 90, 180, 270 degrees
+        for flip in (False, True):
+            a, b = torch.rot90(pre, k, (2, 3)), torch.rot90(post, k, (2, 3))
+            if flip:
+                a, b = a.flip(3), b.flip(3)
+            p = predict_fn(a, b).float()
+            if flip:
+                p = p.flip(3)                             # undo the flip first 
+            acc += torch.rot90(p, -k, (2, 3))        # then undo the rotation
+    return acc / 8
+
+
+def with_tta(predict_fn):
+    """Wrap predict_fn so it can be passed to collect_probs in metrics.py."""
+    return lambda pre, post: tta_predict(predict_fn, pre, post)

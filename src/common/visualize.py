@@ -1,9 +1,7 @@
 import os
-
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
-
 from common.data_load import MEAN, STD
 
 
@@ -31,11 +29,7 @@ def _finish(fig, save_path):
 
 
 def show_predictions(pre, post, gt, prob, thr=0.5, idxs=(0, 1, 2, 3), model_name="model", save_path=None):
-    """Rows of: pre | post | ground truth | probability | errors.
-
-    pre, post: (N, 3, H, W) normalized tensors (as returned by KateCD)
-    gt:        (N, 1, H, W) 0/1 masks
-    prob:      (N, 1, H, W) probabilities from the model
+    """Rows of: pre  post  ground truth probability errors.
     """
     fig, axes = plt.subplots(len(idxs), 4, figsize=(15, 3 * len(idxs)))
     axes = np.atleast_2d(axes)
