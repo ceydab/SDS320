@@ -1,13 +1,3 @@
-'''
-# quick check (on the Colab GPU): one epoch, to confirm memory and speed
-PYTHONPATH=src python -m foundation.train --epochs 1
-
-# final run (s1, seed 0, 20 epochs from the config)
-PYTHONPATH=src python -m foundation.train
-
-# the s9 ablation run, with its own checkpoint tag so nothing is overwritten
-PYTHONPATH=src python -m foundation.train --model s9_s9c1_vitb --tag ft_s9
-'''
 import enum
 if not hasattr(enum, "StrEnum"):          # Python < 3.11
     class StrEnum(str, enum.Enum):
@@ -36,9 +26,13 @@ def dice_loss(logits, y, eps=1.0):
     return (1 - (2 * inter + eps) / (den + eps)).mean()
 
 
-def train(cfg, dfs, model_name, seed, tag, epochs, log):
+def train(cfg, dfs, log):
     device = get_device()
-    tc, dc = cfg["train"], cfg["data"]
+    tc, dc, mc = cfg["train"], cfg["data"], cfg["model"]
+    seed = cfg["seed"]
+    model_name = mc["name"]
+    tag = mc["tag"]
+    epochs = tc["epochs"]
     seed_everything(seed)
 
     train_dl, val_dl, _ = make_loaders(dfs, bs=dc["batch_size"], num_workers=dc["num_workers"],
@@ -66,8 +60,7 @@ def train(cfg, dfs, model_name, seed, tag, epochs, log):
             pre, post, y = pre.to(device), post.to(device), y.to(device)
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
-                logits = change_output(model, pre, post)        # logits in train mode
-            logits = logits.float()
+                logits = change_output(model, pre, post).float()       
             loss = w_bce * bce(logits, y) + w_dice * dice_loss(logits, y, eps)
             scaler.scale(loss).backward()
             if clip:
@@ -81,15 +74,17 @@ def train(cfg, dfs, model_name, seed, tag, epochs, log):
         model.eval()                                            # probabilities in eval mode
         Pv, Yv = collect_probs(predict, val_dl, device)
         m = compute_metrics(Pv, Yv, 0.5)
-        hist.append(dict(epoch=ep, train_loss=run / len(train_dl), val_iou=m["iou_damaged"],
+        train_loss = run / len(train_dl)
+        val_iou = m["iou_damaged"]
+        hist.append(dict(epoch=ep, train_loss=train_loss, val_iou=val_iou,
                          val_f1=m["f1"], val_precision=m["precision"], val_recall=m["recall"]))
         log.info(f"ep{ep:02d} loss={hist[-1]['train_loss']:.4f} val IoU={m['iou_damaged']:.4f} "
                  f"F1={m['f1']:.4f} ({time.time() - t0:.0f}s)")
-        if m["iou_damaged"] > best:
-            best = m["iou_damaged"]
+        if val_iou > best:
+            best = val_iou
             torch.save(model.state_dict(), ckpt)
 
-    hist_path = output_dir("foundation", "history") / f"{model_name}_{tag}_s{seed}.csv"
+    hist_path = output_dir("foundation", "history") / f"{model_name}_{tag}.csv"
     pd.DataFrame(hist).to_csv(hist_path, index=False)
     log.info(f"best val IoU {best:.4f} -> {ckpt}")
     return best
@@ -107,10 +102,10 @@ def main():
     cfg = load_config(a.config)
     model_name = a.model or cfg["model"]["name"]
     tag = a.tag or cfg["model"]["tag"]
-    seed = a.seed if a.seed is not None else cfg["seed"]
+    seed = cfg["seed"]
     epochs = a.epochs or cfg["train"]["epochs"]
 
-    log = get_logger("foundation.train", output_dir("foundation", "logs") / f"train_{model_name}_{tag}_s{seed}.log")
+    log = get_logger("foundation.train", output_dir("foundation", "logs") / f"train_{model_name}_{tag}.log")
     log.info(f"model={model_name} tag={tag} seed={seed} epochs={epochs}")
     train(cfg, load_splits(), model_name, seed, tag, epochs, log)
 

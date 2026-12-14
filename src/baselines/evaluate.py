@@ -6,7 +6,7 @@ from baselines.model import build_model
 from common.data_load import KateCD, load_splits, make_loaders, with_tta
 from common.metrics import best_threshold, compute_metrics
 from common.utils import ckpt_path, get_device, get_logger, load_config, output_dir, collect_probs
-from common.visualize import plot_threshold_sweep, show_predictions
+from common.visualize import show_predictions
 
 TUNE_GRID = [round(float(t), 2) for t in np.arange(0.10, 0.91, 0.05)]   # same grid as the original notebook
 

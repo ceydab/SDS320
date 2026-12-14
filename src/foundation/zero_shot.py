@@ -1,7 +1,3 @@
-'''
-PYTHONPATH=src python -m foundation.zero_shot --limit 3 --models s1_s1c1_vitb   # quick check
-PYTHONPATH=src python -m foundation.zero_shot --test
-'''
 import enum
 if not hasattr(enum, "StrEnum"):          # Python < 3.11
     class StrEnum(str, enum.Enum):
@@ -22,31 +18,24 @@ from geoai.change_detection import ChangeStarDetection
 from common.metrics import compute_metrics
 from common.utils import PROJECT_ROOT, get_logger, load_config, output_dir
 
-SPLIT_DIRS = {"val": "val", "test": "test", "train": "train"}
-
-
 def list_items(folder, split):
-    """Item numbers found as <split>_<i>_pre.tif, sorted. Checks that post and label exist too."""
     folder = Path(folder)
-    idx = sorted(int(re.fullmatch(rf"{split}_(\d+)_pre\.tif", p.name).group(1))
-                 for p in folder.glob(f"{split}_*_pre.tif"))
-    for i in idx:
-        for suffix in ("post.tif", "label.png"):
-            assert (folder / f"{split}_{i}_{suffix}").exists(), f"missing {split}_{i}_{suffix}"
-    return idx
+    pat = re.compile(rf"{re.escape(split)}_(\d+)_pre\.tif")
+    return sorted(
+        p for p in folder.glob(f"{split}_*_pre.tif") if pat.fullmatch(p.name)
+    )
 
-
+@torch.no_grad()
 def predict_probs(detector, folder, split, limit=None):
     """Run the detector on each saved GeoTIFF pair. Returns probabilities and labels, (N, H, W)."""
     folder = Path(folder)
     items = list_items(folder, split)
     items = items if limit is None else items[:limit]
     P, Y = [], []
-    for i in tqdm(items, desc=f"{split}", leave=False):
+    for i in tqdm(items, desc=split, leave=False):
         prob = detector.predict(str(folder / f"{split}_{i}_pre.tif"),
                                 str(folder / f"{split}_{i}_post.tif"))["change_prob"]   # (H, W) float32
         gt = np.asarray(Image.open(folder / f"{split}_{i}_label.png").convert("L")) > 0
-        assert prob.shape == gt.shape, (i, prob.shape, gt.shape)
         P.append(torch.from_numpy(prob))
         Y.append(torch.from_numpy(gt))
     return torch.stack(P), torch.stack(Y)
@@ -68,12 +57,13 @@ def main():
 
     log = get_logger("foundation.zero_shot", output_dir("foundation", "logs") / "zero_shot.log")
     splits = ["val"] + (["test"] if a.test else [])
+    tif_root = Path(a.tif_root)
 
     rows = []
     for name in models:
         detector = ChangeStarDetection(model_name=name)
         for split in splits:
-            P, Y = predict_probs(detector, Path(a.tif_root) / SPLIT_DIRS[split], split, a.limit)
+            P, Y = predict_probs(detector, Path(a.tif_root) / tif_root, split, a.limit)
             for thr in thresholds:                       # thresholds applied afterwards, no extra passes
                 m = compute_metrics(P, Y, thr)
                 rows.append(dict(model=name, split=split, thr=thr, n_patches=len(P), **m))
