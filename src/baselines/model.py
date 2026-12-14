@@ -5,11 +5,13 @@ import torch.nn as nn
 import segmentation_models_pytorch as smp
 
 MODEL_NAMES = ("early_fusion", "siamese_diff", "siamese_diff_post")
+_SIAMESE_FUSIONS = {
+    "siamese_diff": "diff",
+    "siamese_diff_post": "diff_post",
+}
 
 
 class EarlyFusion(nn.Module):
-    """One U-Net on concat(pre, post) -> 6 channels (smp adapts the pretrained first conv)."""
-
     def __init__(self, encoder, weights):
         super().__init__()
         self.net = smp.Unet(encoder, encoder_weights=weights, in_channels=6, classes=1)
@@ -19,10 +21,6 @@ class EarlyFusion(nn.Module):
 
 
 class SiameseDiff(nn.Module):
-    """Shared encoder on pre and post, fuse features per scale, reuse the smp U-Net decoder.
-    fusion="diff":      |f_pre - f_post|
-    fusion="diff_post": 1x1 conv over concat(f_post, |f_pre - f_post|)
-    """
 
     def __init__(self, encoder, weights, fusion="diff"):
         super().__init__()
@@ -37,10 +35,11 @@ class SiameseDiff(nn.Module):
 
     def forward(self, pre, post):
         fa, fb = self.encoder(pre), self.encoder(post)
+        diffs = [torch.abs(a - b) for a, b in zip(fa, fb)]
         if self.fusion == "diff":
-            feats = [torch.abs(a - b) for a, b in zip(fa, fb)]
+            feats = diffs
         else:
-            feats = [m(torch.cat([b, torch.abs(a - b)], 1)) for m, a, b in zip(self.mix, fa, fb)]
+            feats = [m(torch.cat([b, d], dim=1)) for m, b, d in zip(self.mix, fb, diffs)]
         d = self.decoder(*feats) if self._star else self.decoder(feats)
         return self.head(d)
 
@@ -48,8 +47,6 @@ class SiameseDiff(nn.Module):
 def build_model(name, encoder="resnet34", weights="imagenet"):
     if name == "early_fusion":
         return EarlyFusion(encoder, weights)
-    if name == "siamese_diff":
-        return SiameseDiff(encoder, weights, "diff")
-    if name == "siamese_diff_post":
-        return SiameseDiff(encoder, weights, "diff_post")
+    if name in _SIAMESE_FUSIONS:
+        return SiameseDiff(encoder, weights, _SIAMESE_FUSIONS[name])
     raise ValueError(f"unknown model {name!r}, expected one of {MODEL_NAMES}")

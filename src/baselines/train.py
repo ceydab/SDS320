@@ -1,8 +1,3 @@
-'''
-PYTHONPATH=src python -m baselines.train --model siamese_diff_post --epochs 1 --seed 0 --tag test                  # final: siamese_diff_post, seeds 0-2
-PYTHONPATH=src python -m baselines.train --model early_fusion --jitter basic --tag arch    # ablation runs
-'''
-
 import argparse
 import time
 
@@ -26,9 +21,14 @@ def make_loss(pos_weight, device):
     return lambda logits, y: bce(logits, y) + dice(logits, y)
 
 
-def train_one(cfg, dfs, model_name, seed, jitter, tag, pos_weight, log):
+def train_one(cfg, dfs, log):
     device = get_device()
     tc, dc, mc = cfg["train"], cfg["data"], cfg["model"]
+    seed = cfg["seed"]
+    model_name = mc["name"]
+    tag = mc["tag"]
+    jitter = dc.get("jitter", "strong")
+    pos_weight = tc["loss"].get("pos_weight")
     seed_everything(seed)
 
     train_dl, val_dl, _ = make_loaders(dfs, bs=dc["batch_size"], num_workers=dc["num_workers"],
@@ -48,7 +48,7 @@ def train_one(cfg, dfs, model_name, seed, jitter, tag, pos_weight, log):
     for ep in range(1, tc["epochs"] + 1):
         model.train()
         run, t0 = 0.0, time.time()
-        for pre, post, y in tqdm(train_dl, desc=f"{model_name} s{seed} ep{ep}", leave=False):
+        for pre, post, y in tqdm(train_dl, desc=f"{model_name} ep{ep}", leave=False):
             pre, post, y = pre.to(device), post.to(device), y.to(device)
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
@@ -63,16 +63,18 @@ def train_one(cfg, dfs, model_name, seed, jitter, tag, pos_weight, log):
         model.eval()
         Pv, Yv = collect_probs(predict, val_dl, device)
         m = compute_metrics(Pv, Yv, 0.5)
-        hist.append(dict(epoch=ep, train_loss=run / len(train_dl),
-                         val_iou=m["iou_damaged"], val_f1=m["f1"],
+        train_loss = run / len(train_dl)
+        val_iou = m["iou_damaged"]
+        hist.append(dict(epoch=ep, train_loss=train_loss,
+                         val_iou=val_iou, val_f1=m["f1"],
                          val_precision=m["precision"], val_recall=m["recall"]))
-        log.info(f"{model_name} s{seed} ep{ep:02d} loss={hist[-1]['train_loss']:.4f} "
+        log.info(f"{model_name} ep{ep:02d} loss={hist[-1]['train_loss']:.4f} "
                  f"val IoU={m['iou_damaged']:.4f} F1={m['f1']:.4f} ({time.time() - t0:.0f}s)")
-        if m["iou_damaged"] > best:
-            best = m["iou_damaged"]
+        if val_iou > best:
+            best = val_iou
             torch.save(model.state_dict(), ckpt)
 
-    hist_path = output_dir("baselines", "history") / f"{model_name}_{tag}_s{seed}.csv"
+    hist_path = output_dir("baselines", "history") / f"{model_name}_{tag}.csv"
     pd.DataFrame(hist).to_csv(hist_path, index=False)
     log.info(f"best val IoU {best:.4f} -> {ckpt}")
     return best

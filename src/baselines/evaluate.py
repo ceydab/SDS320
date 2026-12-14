@@ -1,38 +1,10 @@
-'''
-# validation only (the default, for choosing settings)
-PYTHONPATH=src python -m baselines.evaluate
-
-# final result, once: TTA from the config, test set included, with figures
-PYTHONPATH=src python -m baselines.evaluate --test --figures
-
-
-python -m baselines.evaluate --model siamese_diff_post --tag test --seeds 0 --no-tta --figures
-python -m baselines.evaluate --tag smoke --seeds 0 --tta        # run once: this tests the TTA code
-
-
-# ablation-style evaluation: no TTA, fixed and tuned thresholds
-PYTHONPATH=src python -m baselines.evaluate --model early_fusion --tag arch --no-tta --thresholds 0.5 tuned --test
-
-python -m baselines.train --model early_fusion --jitter basic --tag arch
-python -m baselines.train --model siamese_diff --jitter basic --tag arch
-python -m baselines.train --model siamese_diff_post --jitter basic --tag arch
-python -m baselines.train                                  # final: strong jitter, tag aug
-
-python -m baselines.evaluate --model siamese_diff_post --tag arch --no-tta --thresholds 0.5
-python -m baselines.evaluate --model siamese_diff_post --tag arch --tta
-python -m baselines.evaluate --test                         # final, once
-
-'''
-
 import argparse
-
 import numpy as np
 import pandas as pd
 import torch
-
 from baselines.model import build_model
 from common.data_load import KateCD, load_splits, make_loaders, with_tta
-from common.metrics import best_threshold, compute_metrics, sweep_thresholds
+from common.metrics import best_threshold, compute_metrics
 from common.utils import ckpt_path, get_device, get_logger, load_config, output_dir, collect_probs
 from common.visualize import plot_threshold_sweep, show_predictions
 
@@ -46,7 +18,7 @@ def load_model(name, mc, path, device):
 
 
 def resolve_thresholds(spec, Pv, Yv):
-    """spec: list of numbers and/or 'tuned'. 'tuned' = best damaged-class IoU on VALIDATION."""
+    """test thresholds and choose best"""
     out = []
     for s in spec:
         if s == "tuned":
@@ -74,7 +46,7 @@ def main():
     cfg = load_config(a.config)
     model_name = a.model or cfg["model"]["name"]
     tag = a.tag or cfg["model"]["tag"]
-    seeds = [a.seed if a.seed is not None else cfg["seed"]]
+    seed = cfg["seed"]
     use_tta = cfg["eval"]["tta"] if a.tta is None else a.tta
     spec = a.thresholds or cfg["eval"]["report_thresholds"]
 
@@ -83,47 +55,43 @@ def main():
     dfs = load_splits()
     _, val_dl, test_dl = make_loaders(dfs, bs=cfg["data"]["batch_size"], num_workers=cfg["data"]["num_workers"])
 
-    rows, first = [], None
-    for seed in seeds:
-        model = load_model(model_name, cfg["model"], ckpt_path("baselines", model_name, tag, seed), device)
-        predict = lambda pre, post, m=model: torch.sigmoid(m(pre, post).float())
-        predict = with_tta(predict) if use_tta else predict
+    rows = []
 
-        Pv, Yv = collect_probs(predict, val_dl, device)
-        thrs = resolve_thresholds(spec, Pv, Yv)            # thresholds are chosen on validation only
-        splits = [("val", Pv, Yv)]
-        if a.test:
-            Pt, Yt = collect_probs(predict, test_dl, device)
-            splits.append(("test", Pt, Yt))
+    model = load_model(model_name, cfg["model"], ckpt_path("baselines", model_name, tag), device)
+    predict = lambda pre, post, m=model: torch.sigmoid(m(pre, post).float())
+    predict = with_tta(predict) if use_tta else predict
 
-        for split, P, Y in splits:
-            for label, thr in thrs:
-                m = compute_metrics(P, Y, thr)
-                rows.append(dict(model=model_name, tag=tag, seed=seed, tta=use_tta, split=split,
-                                 threshold=label, thr=thr, **m))
-                log.info(f"s{seed} {split} thr={label}({thr:.2f}) IoU={m['iou_damaged']:.4f} "
-                         f"F1={m['f1']:.4f} P={m['precision']:.4f} R={m['recall']:.4f}")
-        if first is None:
-            first = dict(model=model, Pv=Pv, Yv=Yv, Pt=Pt if a.test else None, thr=thrs[0][1], seed=seed)
+    Pv, Yv = collect_probs(predict, val_dl, device)
+    thrs = resolve_thresholds(spec, Pv, Yv)            
+    splits = [("val", Pv, Yv)]
+    if a.test:
+        Pt, Yt = collect_probs(predict, test_dl, device)
+        splits.append(("test", Pt, Yt))
 
-    # ---- results: per-seed rows and a mean/std summary
+    for split, P, Y in splits:
+        for label, thr in thrs:
+            m = compute_metrics(P, Y, thr)
+            rows.append(dict(model=model_name, tag=tag, seed=seed, tta=use_tta, split=split,
+                                threshold=label, thr=thr, **m))
+            log.info(f"{split} thr={label}({thr:.2f}) IoU={m['iou_damaged']:.4f} "
+                        f"F1={m['f1']:.4f} P={m['precision']:.4f} R={m['recall']:.4f}")
+
+    # results
     res_dir = output_dir("baselines", "results")
     stem = f"{model_name}_{tag}_{'tta' if use_tta else 'plain'}"
     df = pd.DataFrame(rows)
     df.to_csv(res_dir / f"{stem}.csv", index=False)
     print(df.round(4).to_string(index=False))
 
-    # ---- figures (first seed only)
+    #  figures 
     if a.figures:
         fig_dir = output_dir("baselines", "figures")
-        plot_threshold_sweep(sweep_thresholds(first["Pv"], first["Yv"], TUNE_GRID), chosen=first["thr"],
-                             save_path=str(fig_dir / f"{stem}_threshold_sweep_val.png"))
-        split, P, dl_df = ("test", first["Pt"], dfs["test"]) if a.test else ("val", first["Pv"], dfs["val"])
+        split, P, dl_df = ("test", "Pt", dfs["test"]) if a.test else ("val", "Pv", dfs["val"])
         ds = KateCD(dl_df)
         items = [ds[i] for i in range(4)]
         pre, post, gt = (torch.stack([it[j] for it in items]) for j in range(3))
-        show_predictions(pre, post, gt, P, thr=first["thr"], idxs=range(4), model_name=model_name,
-            save_path=str(fig_dir / f"{stem}_errors_{split}_s{first['seed']}.png"))
+        show_predictions(pre, post, gt, P, thr=["thr"], idxs=range(4), model_name=model_name,
+            save_path=str(fig_dir / f"{stem}_errors_{split}.png"))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import json
 import random
 from pathlib import Path
-
+import logging
 import numpy as np
 import torch
 import yaml
@@ -59,3 +59,20 @@ def collect_probs(predict_fn, loader, device):
         P.append(predict_fn(pre.to(device), post.to(device)).float().cpu())
         T.append(y.bool())
     return torch.cat(P), torch.cat(T)
+
+
+def get_logger(name, log_file=None):
+    """Logger that prints to the console and, optionally, to a file."""
+    logger = logging.getLogger(name)
+    if logger.handlers:                      # avoid duplicate handlers when a notebook re-runs the cell
+        return logger
+    logger.setLevel(logging.INFO)
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%H:%M:%S")
+    handlers = [logging.StreamHandler()]
+    if log_file:
+        ensure_dir(Path(log_file).parent)
+        handlers.append(logging.FileHandler(log_file))
+    for h in handlers:
+        h.setFormatter(fmt)
+        logger.addHandler(h)
+    return logger
